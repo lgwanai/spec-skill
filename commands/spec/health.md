@@ -18,7 +18,8 @@ See `workflows/health.md` for the complete health check procedure.
 4. **Phase Integrity** — Check naming conventions, cross-reference with ROADMAP
 5. **Artifact Naming** — Verify PLAN.md, SUMMARY.md follow `NN-MM-NAME.md` convention
 6. **Cross-Reference** — ROADMAP ↔ Phases, ROADMAP ↔ Requirements, Plans ↔ Requirements
-7. **Trace Validation** — Run `scripts/validate_trace.py` when available to validate DOMAIN/USE_CASES/REQUIREMENTS → PLAN domain_trace consistency
+7. **Plan Validation** — Run `scripts/validate_plan.py` when available to validate PLAN frontmatter, must_haves, domain_trace shape, and task tags
+8. **Trace Validation** — Run `scripts/validate_trace.py` when available to validate DOMAIN/USE_CASES/REQUIREMENTS → PLAN domain_trace consistency
 
 ## Auto-Repair (`--repair`)
 

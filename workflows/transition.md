@@ -25,9 +25,31 @@ Workflow for transitioning between phases — completing the current phase and p
 
 Confirm:
 - [ ] Verification has passed (`VERIFICATION.md` exists and shows passing status)
-- [ ] UAT completed (`UAT.md` exists, if applicable)
+- [ ] Agent Experience UAT completed and passed for human-interaction phases (`UAT.md` exists, if applicable)
+- [ ] Conversational UAT completed when required
 - [ ] No critical unresolved issues
 - [ ] All task commits are clean and pushed
+- [ ] All worktree branches intended for this phase have passed full verification and merged, or are explicitly listed as excluded/incomplete
+- [ ] For a phase with `INTEGRATION-REVIEW-SCOPE.json`, run `check_integration_review.py "$phase_dir" --candidate "$reviewed_sha"` with the full SHA recorded in VERIFICATION.md. A missing, stale, or blocked review prevents transition and final output.
+
+**Worktree release/build gate:**
+
+Before any final build, export, release packaging, or publish, run:
+
+```bash
+python scripts/worktree_manager.py release-check --target [release-branch]
+```
+
+If the check reports unmerged worktree features, present this warning before proceeding:
+
+```
+The following worktree features are not merged and will NOT be included in this build:
+- {branch}: {plan/use case/status}
+
+To include them, finish the worktree, pass full verification, and merge before build/export/publish.
+```
+
+Block the build on any nonzero result. For a partial release, get explicit user approval for the listed plan IDs and candidate SHA, then rerun the gate with `--candidate {sha}`, one `--exclude-plan {plan_id}` per approved omission, and `--approval {confirmation_reference}`. Use the exact passing candidate commit for integrated verification and packaging. See `workflows/worktree.md` for the committed manifest and receipt requirements.
 
 **Check for verification debt in this phase:**
 

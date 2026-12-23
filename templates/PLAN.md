@@ -16,9 +16,18 @@ type: execute
 wave: N                     # Execution wave (1, 2, 3...). Pre-computed at plan time.
 depends_on: []              # Plan IDs this plan requires (e.g., ["01-01"]).
 files_modified: []          # Files this plan modifies.
+interfaces_changed: []      # Shared contract names changed or introduced by this plan.
+interfaces_used: []         # Shared contract names this plan depends on.
 autonomous: true            # false if plan has checkpoints requiring user interaction
+task_review: off            # off | required (independent review for each implementation task)
 requirements: []            # REQUIRED — Requirement IDs from ROADMAP this plan addresses. MUST NOT be empty.
 user_setup: []              # Human-required setup AI cannot automate (external services, API keys, etc.)
+worktree:                   # Optional isolation for independent plans.
+  enabled: false            # true when this plan should execute in a dedicated git worktree.
+  branch: ""                # Branch name, e.g. spec/01-02-auth-ui.
+  path: ""                  # Worktree path, e.g. ../.spec-worktrees/01-02-auth-ui.
+  merge_target: ""          # Target branch, empty means current branch at merge time.
+  merge_after: []           # Plan IDs or branch names that must merge first.
 domain_trace:               # Always an object. Empty arrays are allowed only when interaction_gate is not_required.
   interaction_gate: "not_required"   # required | not_required
   use_cases: []             # Use case IDs from USE_CASES.md this plan implements.
@@ -151,13 +160,18 @@ After completion, create `.planning/phases/XX-name/{phase}-{plan}-SUMMARY.md`
 | `wave` | Yes | Execution wave number (1, 2, 3...). Pre-computed at plan time. |
 | `depends_on` | Yes | Array of plan IDs this plan requires. |
 | `files_modified` | Yes | Files this plan touches. |
+| `interfaces_changed`, `interfaces_used` | No | Shared contract IDs for wave preflight, such as `returns.submit_return:v1`. Use the same ID wherever the plans interact. |
 | `autonomous` | Yes | `true` if no checkpoints, `false` if has checkpoints |
+| `task_review` | No | `off` by default. Use `required` to review each implementation task for spec compliance and code quality before advancing. |
 | `requirements` | Yes | **MUST** list requirement IDs from ROADMAP. Every roadmap requirement MUST appear in at least one plan. |
 | `user_setup` | No | Array of human-required setup items (external services, API keys) |
+| `worktree` | No | Optional git worktree isolation contract for independent plans. |
 | `domain_trace` | Yes | Always an object. Required fields: `interaction_gate`, `use_cases`, `actors`, `concepts`, `derived_access_rules`. Arrays may be empty only when `interaction_gate: not_required`. |
 | `must_haves` | Yes | Goal-backward verification criteria (see below) |
 
 **Wave is pre-computed:** Wave numbers are assigned during plan-phase. Execute-phase reads `wave` directly from frontmatter and groups plans by wave number. No runtime dependency analysis needed.
+
+**Worktree isolation:** When `worktree.enabled: true`, execute the plan in the declared worktree path and branch. Only use this for independent plans with no overlapping `files_modified` and no unresolved dependency on another worktree branch. Merge back through `/spec-worktree merge` after plan verification passes.
 
 **Must-haves enable verification:** The `must_haves` field carries goal-backward requirements from planning to execution. After all plans complete, execute-phase verifies these criteria against the actual codebase.
 

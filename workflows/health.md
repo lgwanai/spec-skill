@@ -92,7 +92,7 @@ For each phase directory in `.planning/phases/`:
 ### 5. Cross-Reference Validation
 
 **ROADMAP ↔ Phases:**
-- [ ] Every phase in ROADMAP has a directory in `.planning/phases/` (`[W006]` if missing)
+- [ ] Every phase with an existing plan or execution claim has a directory in `.planning/phases/` (`[W006]` if missing). An unplanned roadmap entry does not need a directory.
 - [ ] No phase directories exist for phases not in ROADMAP (`[W007]`)
 
 **ROADMAP ↔ Requirements:**

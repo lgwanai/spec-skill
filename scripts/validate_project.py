@@ -38,7 +38,6 @@ class ProjectValidator:
         # Required directories
         self.required_dirs = [
             "phases",
-            "phases/01-project-init",
         ]
         
         # Validation results
@@ -167,6 +166,27 @@ class ProjectValidator:
             # Check project name
             if "name" not in config.get("project", {}):
                 self.warnings.append("config.json missing project name")
+
+            worktrees = config.get("worktrees")
+            if worktrees is not None:
+                if not isinstance(worktrees, dict):
+                    self.errors.append("config.json worktrees section must be an object")
+                    return False
+                bool_fields = [
+                    "enabled",
+                    "auto_create_for_parallel_plans",
+                    "remove_after_merge",
+                    "require_clean_before_merge",
+                    "require_validation_before_merge",
+                ]
+                for field in bool_fields:
+                    if field in worktrees and not isinstance(worktrees[field], bool):
+                        self.errors.append(f"config.json worktrees.{field} must be boolean")
+                        return False
+                for field in ("base_dir", "branch_prefix", "merge_target", "merge_strategy"):
+                    if field in worktrees and not isinstance(worktrees[field], str):
+                        self.errors.append(f"config.json worktrees.{field} must be string")
+                        return False
             
             return True
         except json.JSONDecodeError as e:
@@ -179,16 +199,12 @@ class ProjectValidator:
     def check_phases_structure(self) -> bool:
         """Check phases directory structure."""
         phases_dir = self.planning_dir / "phases"
-        if not phases_dir.exists():
+        if not phases_dir.is_dir():
             self.errors.append("Missing phases directory")
             return False
         
-        # Check for at least one phase
         phase_dirs = [d for d in phases_dir.iterdir() if d.is_dir()]
-        if not phase_dirs:
-            self.warnings.append("No phases found in phases directory")
-            return True
-        
+
         # Check each phase directory
         for phase_dir in phase_dirs:
             phase_name = phase_dir.name
@@ -245,6 +261,38 @@ class ProjectValidator:
             )
 
         return True
+
+    def check_plan_validation(self) -> bool:
+        """Run plan structure validation when the script is available."""
+        plan_script = Path(__file__).parent / "validate_plan.py"
+        if not plan_script.exists():
+            self.warnings.append("Plan validator not found: scripts/validate_plan.py")
+            return True
+
+        try:
+            result = subprocess.run(
+                [sys.executable, str(plan_script), str(self.project_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except Exception as e:
+            self.warnings.append(f"Failed to run plan validator: {e}")
+            return True
+
+        if result.returncode != 0:
+            self.errors.append(
+                "Plan validation failed. Run `python scripts/validate_plan.py .` for details.\n"
+                + result.stdout.strip()
+            )
+            return False
+
+        if "WARNINGS" in result.stdout:
+            self.warnings.append(
+                "Plan validation passed with warnings. Run `python scripts/validate_plan.py .` for details."
+            )
+
+        return True
     
     def validate(self) -> bool:
         """Main validation method."""
@@ -296,6 +344,10 @@ class ProjectValidator:
         # Check phases structure
         print("\n📈 Checking phases structure...")
         self.check_phases_structure()
+
+        # Check plan structure
+        print("\n📋 Checking plan structure...")
+        self.check_plan_validation()
 
         # Check trace consistency
         print("\n🔗 Checking trace consistency...")

@@ -6,10 +6,9 @@ This script packages the spec-driven development skill into a zip file
 for distribution and installation.
 """
 
-import os
+import fnmatch
 import sys
 import zipfile
-import shutil
 import json
 from pathlib import Path
 from datetime import datetime
@@ -34,6 +33,7 @@ class SkillPackager:
             "scripts/**/*",
             "workflows/**/*",
             "commands/**/*",
+            "tests/delivery-forward-test.md",
         ]
         
         # Files to exclude
@@ -48,24 +48,49 @@ class SkillPackager:
         # Required files
         self.required_files = [
             "SKILL.md",
+            "README.md",
             "templates/PROJECT.md",
             "templates/ROADMAP.md",
             "templates/PLAN.md",
             "templates/SUMMARY.md",
+            "templates/DEBUG.md",
+            "templates/task-review.json",
+            "templates/integration-review.json",
             "templates/REQUIREMENTS.md",
             "templates/STATE.md",
             "templates/config.json",
             "templates/README.md",
+            "references/delivery-selection.md",
+            "references/skill-delivery.md",
+            "references/usage-faq.md",
+            "tests/delivery-forward-test.md",
             "workflows/execute-plan.md",
             "workflows/verify-work.md",
             "workflows/transition.md",
             "workflows/health.md",
+            "workflows/worktree.md",
             "commands/spec/new.md",
             "commands/spec/help.md",
+            "commands/spec/worktree.md",
             "scripts/init_project.py",
             "scripts/validate_project.py",
+            "scripts/validate_plan.py",
+            "scripts/check_task_review.py",
+            "scripts/task_progress.py",
+            "scripts/check_integration_review.py",
             "scripts/validate_trace.py",
+            "scripts/worktree_manager.py",
         ]
+
+    def should_exclude(self, file_path: Path) -> bool:
+        """Return True when a file should not be packaged."""
+        rel_path = file_path.relative_to(self.skill_path).as_posix()
+        return any(
+            fnmatch.fnmatch(file_path.name, pattern)
+            or fnmatch.fnmatch(rel_path, pattern)
+            or pattern in rel_path
+            for pattern in self.exclude_patterns
+        )
     
     def validate_skill_structure(self) -> bool:
         """Validate that the skill has all required files."""
@@ -117,66 +142,26 @@ class SkillPackager:
     def collect_files(self) -> list:
         """Collect all files to be included in the package."""
         print("\n📦 Collecting files...")
-        
-        all_files = []
-        
-        # Add SKILL.md
-        skill_md = self.skill_path / "SKILL.md"
-        if skill_md.exists():
-            all_files.append(skill_md)
-            print(f"  ✅ Added: SKILL.md")
-        
-        # Add template files
-        templates_dir = self.skill_path / "templates"
-        if templates_dir.exists():
-            for template_file in templates_dir.rglob("*"):
-                if template_file.is_file():
-                    # Check if file should be excluded
-                    should_exclude = False
-                    for pattern in self.exclude_patterns:
-                        if pattern in str(template_file):
-                            should_exclude = True
-                            break
-                    
-                    if not should_exclude:
-                        all_files.append(template_file)
-                        rel_path = template_file.relative_to(self.skill_path)
-                        print(f"  ✅ Added: {rel_path}")
-        
-        # Add reference files
-        references_dir = self.skill_path / "references"
-        if references_dir.exists():
-            for ref_file in references_dir.rglob("*"):
-                if ref_file.is_file():
-                    # Check if file should be excluded
-                    should_exclude = False
-                    for pattern in self.exclude_patterns:
-                        if pattern in str(ref_file):
-                            should_exclude = True
-                            break
-                    
-                    if not should_exclude:
-                        all_files.append(ref_file)
-                        rel_path = ref_file.relative_to(self.skill_path)
-                        print(f"  ✅ Added: {rel_path}")
-        
-        # Add script files
-        scripts_dir = self.skill_path / "scripts"
-        if scripts_dir.exists():
-            for script_file in scripts_dir.rglob("*"):
-                if script_file.is_file():
-                    # Check if file should be excluded
-                    should_exclude = False
-                    for pattern in self.exclude_patterns:
-                        if pattern in str(script_file):
-                            should_exclude = True
-                            break
-                    
-                    if not should_exclude:
-                        all_files.append(script_file)
-                        rel_path = script_file.relative_to(self.skill_path)
-                        print(f"  ✅ Added: {rel_path}")
-        
+
+        collected = {}
+        for pattern in self.include_patterns:
+            for file_path in self.skill_path.glob(pattern):
+                if not file_path.is_file() or self.should_exclude(file_path):
+                    continue
+                rel_path = file_path.relative_to(self.skill_path).as_posix()
+                collected[rel_path] = file_path
+
+        all_files = [collected[rel_path] for rel_path in sorted(collected)]
+        for file_path in all_files:
+            rel_path = file_path.relative_to(self.skill_path)
+            print(f"  ✅ Added: {rel_path}")
+
+        included = set(collected)
+        missing_required = [path for path in self.required_files if path not in included]
+        if missing_required:
+            print(f"\n❌ Package collection missed required files: {', '.join(missing_required)}")
+            return []
+
         print(f"\n📊 Total files collected: {len(all_files)}")
         return all_files
     
@@ -193,6 +178,13 @@ class SkillPackager:
                     # Add file to zip
                     zipf.write(file_path, arcname)
                     print(f"  📄 Added to zip: {arcname}")
+
+            with zipfile.ZipFile(self.zip_path, 'r') as zipf:
+                packaged = set(zipf.namelist())
+            missing_required = [path for path in self.required_files if path not in packaged]
+            if missing_required:
+                print(f"❌ Zip package missing required files: {', '.join(missing_required)}")
+                return False
             
             # Get file size
             file_size = self.zip_path.stat().st_size
@@ -208,7 +200,7 @@ class SkillPackager:
             print(f"❌ Failed to create zip package: {e}")
             return False
     
-    def create_manifest(self) -> bool:
+    def create_manifest(self, files: list) -> bool:
         """Create a manifest file describing the package."""
         try:
             manifest_path = self.output_dir / f"{self.skill_name}_manifest.json"
@@ -218,7 +210,7 @@ class SkillPackager:
                 "version": "1.0.0",
                 "package_date": datetime.now().isoformat(),
                 "package_file": self.zip_filename,
-                "files_included": len(self.collect_files()),  # Re-collect to count
+                "files_included": len(files),
                 "description": "Spec-Skill - A systematic approach to building software through specification-first development",
                 "author": "Spec-Skill Team",
                 "requirements": {
@@ -226,7 +218,7 @@ class SkillPackager:
                     "platform": "any"
                 },
                 "usage": {
-                    "initialize_project": "python scripts/init_project.py <project_name>",
+                    "initialize_project": "python scripts/init_project.py <project_name> --deliverable <form> --entry-point <caller-and-entry> --confirm-delivery",
                     "validate_project": "python scripts/validate_project.py [project_path]",
                     "documentation": "See SKILL.md for detailed usage instructions"
                 }
@@ -266,7 +258,7 @@ class SkillPackager:
             return False
         
         # Step 5: Create manifest
-        self.create_manifest()
+        self.create_manifest(files)
         
         # Step 6: Summary
         print(f"\n{'='*50}")
@@ -287,7 +279,7 @@ class SkillPackager:
 def main():
     """Command-line entry point."""
     import argparse
-    parser = argparse.ArgumentParser(description="Package a Trae skill into a zip file.")
+    parser = argparse.ArgumentParser(description="Package spec-skill into a portable ZIP.")
     parser.add_argument("skill_dir", nargs="?", default=".", help="Path to the skill directory (default: current directory)")
     
     args = parser.parse_args()

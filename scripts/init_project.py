@@ -6,16 +6,18 @@ This script creates the standard directory structure and template files
 for a new spec-driven development project.
 """
 
-import os
+import argparse
 import sys
 import json
 import shutil
+import re
 from pathlib import Path
-from typing import Dict, List, Optional
 
 class ProjectInitializer:
-    def __init__(self, project_name: str, project_path: str = "."):
+    def __init__(self, project_name: str, project_path: str, *, deliverable: str, entry_point: str):
         self.project_name = project_name
+        self.deliverable = deliverable
+        self.entry_point = entry_point
         self.project_path = Path(project_path).resolve()
         self.planning_dir = self.project_path / ".planning"
         self.phases_dir = self.planning_dir / "phases"
@@ -34,12 +36,6 @@ class ProjectInitializer:
             "config.json": self.planning_dir / "config.json",
         }
         
-        # Phase structure templates
-        self.phase_template_files = {
-            "PLAN.md": None,  # Will be placed in phase directories
-            "SUMMARY.md": None,  # Will be placed in phase directories
-        }
-    
     def validate_project_name(self) -> bool:
         """Validate the project name."""
         if not self.project_name or not self.project_name.strip():
@@ -81,7 +77,14 @@ class ProjectInitializer:
             
             # Create .gitignore in planning directory
             gitignore_path = self.planning_dir / ".gitignore"
-            gitignore_path.write_text("# Git ignore for planning directory\n*\n!*.md\n!*.json\n")
+            gitignore_path.write_text(
+                "# Git ignore for planning directory\n"
+                "*\n"
+                "!*/\n"
+                "!*.md\n"
+                "!*.json\n",
+                encoding="utf-8",
+            )
             
             print(f"✅ Created directory structure at: {self.planning_dir}")
             return True
@@ -102,7 +105,12 @@ class ProjectInitializer:
             
             # Replace placeholders for specific files
             if template_name == "PROJECT.md":
+                content = self.extract_file_template(content)
                 content = content.replace("[Project Name]", self.project_name)
+                content = content.replace("[confirmed form]", self.deliverable)
+                content = content.replace("[confirmed caller and entry point]", self.entry_point)
+                content = content.replace("[user decision and date or source reference]",
+                                          "User confirmation reported at initialization; record its source here.")
             elif template_name == "DOMAIN.md":
                 content = content.replace("[Project Name]", self.project_name)
             elif template_name == "USE_CASES.md":
@@ -125,46 +133,11 @@ class ProjectInitializer:
         except Exception as e:
             print(f"❌ Failed to create {dest_path}: {e}")
             return False
-    
-    def create_initial_phase(self) -> bool:
-        """Create the initial phase structure."""
-        try:
-            phase_name = "01-project-init"
-            phase_dir = self.phases_dir / phase_name
-            phase_dir.mkdir(parents=True, exist_ok=True)
-            
-            # Create phase-specific directories
-            (phase_dir / "assets").mkdir(exist_ok=True)
-            (phase_dir / "references").mkdir(exist_ok=True)
-            
-            # Copy PLAN.md template
-            plan_template = self.template_dir / "PLAN.md"
-            if plan_template.exists():
-                plan_content = plan_template.read_text(encoding='utf-8')
-                # Update phase name in the template
-                plan_content = plan_content.replace("XX-name", phase_name)
-                plan_content = plan_content.replace("plan: NN", "plan: 01")
-                plan_content = plan_content.replace("wave: N", "wave: 1")
-                
-                plan_path = phase_dir / "01-01-PLAN.md"
-                plan_path.write_text(plan_content, encoding='utf-8')
-                print(f"✅ Created initial plan: {plan_path.relative_to(self.project_path)}")
-            
-            # Copy SUMMARY.md template
-            summary_template = self.template_dir / "SUMMARY.md"
-            if summary_template.exists():
-                summary_content = summary_template.read_text(encoding='utf-8')
-                # Update phase name in the template
-                summary_content = summary_content.replace("XX-name", phase_name)
-                summary_content = summary_content.replace("plan: YY", "plan: 01")
-                
-                summary_path = phase_dir / "01-01-SUMMARY.md"
-                summary_path.write_text(summary_content, encoding='utf-8')
-            
-            return True
-        except Exception as e:
-            print(f"❌ Failed to create initial phase: {e}")
-            return False
+
+    def extract_file_template(self, content: str) -> str:
+        """Extract the first markdown code block from a template guide."""
+        match = re.search(r"```markdown\n(.*?)\n```", content, flags=re.DOTALL)
+        return match.group(1).strip() + "\n" if match else content
     
     def create_readme(self) -> bool:
         """Create a README.md file in the project root."""
@@ -186,20 +159,16 @@ Spec-Driven Development Project
 │   ├── REQUIREMENTS.md # Detailed requirements
 │   ├── STATE.md       # Project state and decisions
 │   ├── config.json    # Project configuration
-│   └── phases/        # Phase plans and summaries
-│       └── 01-project-init/
-│           ├── 01-01-PLAN.md
-│           └── 01-01-SUMMARY.md
-├── src/               # Source code (to be created)
+│   └── phases/        # Empty until the first phase is planned
 └── README.md          # This file
 ```
 
 ## Getting Started
 
-1. Review the planning documents in `.planning/`
+1. Review the confirmed deliverable and entry point in `.planning/PROJECT.md`; complete its acceptance path before implementation
 2. If people interact with the system, complete `.planning/DOMAIN.md` and `.planning/USE_CASES.md` before roadmap work
-3. Start with Phase 1: Project Initialization
-3. Follow the spec-driven development workflow
+3. Discuss the first phase from the confirmed roadmap before writing a plan
+4. Follow the spec-driven development workflow
 
 ## Workflow
 
@@ -215,7 +184,7 @@ This project follows the spec-driven development methodology:
 
 - Review `.planning/PROJECT.md` for project context
 - Check `.planning/ROADMAP.md` for implementation phases
-- Start with Phase 1 in `.planning/phases/01-project-init/`
+- Use `/spec-plan` for the first real phase after the roadmap is agreed
 """
             
             readme_path.write_text(readme_content, encoding='utf-8')
@@ -251,18 +220,13 @@ This project follows the spec-driven development methodology:
         
         if not all_success:
             print("⚠️  Some template files failed to create")
-        
-        # Step 5: Create initial phase
-        print("\n📈 Creating initial phase...")
-        if not self.create_initial_phase():
-            print("⚠️  Failed to create initial phase")
-        
-        # Step 6: Create README
-        print("\n📖 Creating README...")
-        if not self.create_readme():
-            print("⚠️  Failed to create README")
-        
-        # Step 7: Summary
+            return False
+
+        if not (self.project_path / "README.md").exists():
+            print("\n📖 Creating README...")
+            if not self.create_readme():
+                return False
+
         print(f"\n{'='*50}")
         print(f"✅ Project initialization complete!")
         print(f"📁 Project: {self.project_name}")
@@ -272,24 +236,30 @@ This project follows the spec-driven development methodology:
         print(f"2. Complete `.planning/DOMAIN.md` and `.planning/USE_CASES.md` when people interact with the system")
         print(f"3. Define requirements in `.planning/REQUIREMENTS.md`")
         print(f"4. Update `.planning/ROADMAP.md` with your phases")
-        print(f"5. Start with Phase 1: `.planning/phases/01-project-init/01-01-PLAN.md`")
+        print("5. Discuss and plan the first real phase with /spec-plan")
         print(f"{'='*50}")
         
         return True
 
 def main():
     """Command-line entry point."""
-    if len(sys.argv) < 2:
-        print("Usage: python init_project.py <project_name> [project_path]")
-        print("\nExample:")
-        print("  python init_project.py my-awesome-project")
-        print("  python init_project.py my-project ./projects/")
-        sys.exit(1)
-    
-    project_name = sys.argv[1]
-    project_path = sys.argv[2] if len(sys.argv) > 2 else "."
-    
-    initializer = ProjectInitializer(project_name, project_path)
+    def nonempty_line(value):
+        if not value.strip() or len(value.splitlines()) != 1 or any(ord(c) < 32 for c in value):
+            raise argparse.ArgumentTypeError("provide one nonempty line")
+        return value.strip()
+
+    parser = argparse.ArgumentParser(description="Initialize planning files after the user confirms delivery.")
+    parser.add_argument("project_name")
+    parser.add_argument("project_path", nargs="?", default=".")
+    parser.add_argument("--deliverable", required=True, type=nonempty_line, help="User-confirmed delivery form(s).")
+    parser.add_argument("--entry-point", required=True, type=nonempty_line, help="Confirmed caller and public entry point.")
+    parser.add_argument("--confirm-delivery", action="store_true", help="Attest that the user approved delivery and initialization.")
+    args = parser.parse_args()
+    if not args.confirm_delivery:
+        parser.error("obtain user confirmation before initialization, then pass --confirm-delivery")
+
+    initializer = ProjectInitializer(args.project_name, args.project_path, deliverable=args.deliverable,
+                                     entry_point=args.entry_point)
     success = initializer.initialize()
     
     sys.exit(0 if success else 1)

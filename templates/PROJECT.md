@@ -17,11 +17,20 @@ Use the user's language and framing. Update whenever reality drifts from this de
 [The ONE thing that matters most. If everything else fails, this must work.
 One sentence that drives prioritization when tradeoffs arise.]
 
+## Confirmed Delivery
+
+- **Deliverable form(s)**: [confirmed form]
+- **Caller and public entry point**: [confirmed caller and entry point]
+- **Why this form**: [constraints and alternatives considered]
+- **Not included**: [surfaces or services not approved]
+- **Confirmation**: [user decision and date or source reference]
+- **Acceptance path**: [normal invocation, observable outcome, and relevant failure or approval case]
+
 ## Requirements
 
 ### Domain / Interaction Gate
 
-<!-- Required when people interact with the system through UI, app, CLI, dashboard, workflow, or role-specific behavior. -->
+<!-- Evaluate human participation independently of delivery form, including chat, approval, and existing host surfaces. -->
 
 - **Interaction gate**: [Required / Not required]
 - **Reason**: [Why people/roles/domain modeling is or is not needed]

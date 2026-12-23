@@ -8,7 +8,8 @@ Workflow for verifying phase completion — checking that the codebase delivers 
 
 ### 1. Load Verification Context
 - Read `.planning/STATE.md`
-- Read `.planning/PROJECT.md` (for core value and requirements)
+- Read `.planning/PROJECT.md` for the confirmed deliverable, caller, public entry point, and acceptance path
+- For a Skill deliverable, load the confirmed contract and replay the applicable host and packaged-candidate checks in `references/skill-delivery.md`.
 - Read `.planning/DOMAIN.md` and `.planning/USE_CASES.md` when present
 - Read `.planning/REQUIREMENTS.md` for actor/use-case/domain traceability
 - Read all `PLAN.md` files for the current phase
@@ -18,6 +19,8 @@ Workflow for verifying phase completion — checking that the codebase delivers 
 - Read `.planning/phases/{phase}/{phase}-VALIDATION.md` if it exists
 
 ### 2. Run Automated Checks
+
+Run the applicable checks for the confirmed deliverable. A Skill can need host loading and invocation rather than an application build; do not introduce a frontend or Node toolchain for verification.
 
 **Trace lint:**
 ```bash
@@ -89,7 +92,7 @@ For each link in `must_haves.key_links`:
 
 For plans with `checkpoint:human-verify` tasks:
 - Present each deliverable to the user
-- User visits URL, tests functionality
+- User follows the confirmed entry point (e.g. an existing assistant, command, client, or URL) and checks the intended outcome
 - User reports: Pass / Fail with observations
 
 ### 4a. Verify Domain Trace (if applicable)
@@ -106,12 +109,83 @@ For every plan with `domain_trace.interaction_gate: required`:
 
 Record evidence in the verification report. A failed domain trace is a real gap even if build/tests pass.
 
+### 4b. Agent Experience UAT (required for human-interaction work)
+
+For every phase that includes `domain_trace.interaction_gate: required`, run an Agent-led user journey test before declaring verification complete. This is not a code review and not an engineering checklist. The verifier must act as the named actor from USE_CASES.md and experience the product as that actor.
+
+**Mindset reset:** Ignore implementation details while running this step. Do not reason from files, components, routes, or architecture. Become the user in the use case and ask: "Can I accomplish my goal without confusion or a broken path?"
+
+For each use case touched by the phase:
+
+1. **Adopt the persona**
+   - Actor/role from USE_CASES.md
+   - Goal and expected outcome from the use case
+   - Relevant domain concepts from DOMAIN.md
+   - Access boundaries from derived access rules
+
+2. **Start from the user's natural entry point**
+   - Start via the confirmed entry point as the actor would, including prompting a loaded Skill or reviewing an Agent's approval request in the existing host.
+   - Do not jump directly to an internal route, method, or tool to bypass the real experience.
+   - For setup, use only user-visible steps or documented USER-SETUP instructions.
+
+3. **Walk the full journey**
+   - Find the starting affordance.
+   - Complete the primary operation.
+   - Observe feedback, confirmation, state change, or output.
+   - Try the next natural action the user would expect.
+   - For denied/unconfirmed operations, verify the affordance is absent, blocked, or clearly unavailable.
+
+4. **Judge experience quality**
+   - Flow complete: the actor reaches the expected outcome.
+   - No obstruction: no dead ends, missing buttons, broken navigation, hidden prerequisites, auth loops, or unexplained failures.
+   - No ambiguity: labels, states, errors, and next steps are understandable for the actor.
+   - No interaction path fracture: every visible action leads somewhere coherent.
+   - Matches expectation: outcome aligns with the use case, domain language, and derived access rules.
+
+5. **Record evidence**
+   - Journey name
+   - Actor / use case / concept / requirement
+   - Entry point
+   - Steps attempted
+   - Observed result
+   - Experience verdict: pass | issue | blocked
+   - Any screenshots, CLI output, or notes useful for repair
+
+**Hard gate:** Any `issue` or `blocked` journey is a verification gap. Do not transition, merge a worktree branch, or publish a build until the gap is fixed and the same journey passes.
+
+**Fix loop:**
+1. Diagnose the journey obstruction from the user's perspective first.
+2. Create or update a gap plan.
+3. Implement the fix.
+4. Re-run automated checks.
+5. Re-run the exact failed journey.
+6. Repeat until the journey passes.
+
+Only after Agent Experience UAT passes should the workflow proceed to optional conversational UAT with the real user.
+
+### 4c. Consumer Acceptance (for machine-consumed behavior)
+
+Replay changed behavior from a representative consumer at the confirmed public boundary (e.g. an MCP host or test client, API client, library caller, or job trigger). Verify discovery or setup where relevant, inputs, observable result and side effects, and applicable invalid-input, permission, failure, or recovery cases. For mixed deliverables this is in addition to human journeys, not a substitute.
+
+Record each invocation or fixture, observed result, and verdict in the Consumer Acceptance section of VERIFICATION.md. Name the client or host actually used; a local test client proves the contract, not registration or routing in a different host. A missing required host or an issue in a required consumer scenario blocks verification; fix and rerun before declaring readiness or recording a passing worktree receipt.
+
+### 4d. Independent Review of the Integrated Candidate (when configured)
+
+During phase planning, propose this check for cross-worktree integration, shared authorization, or significant public contract changes. Once the review and comparison point are approved, commit `INTEGRATION-REVIEW-SCOPE.json` beside the phase plans, with `{"base": "<full SHA before the phase changes>"}`.
+
+After all plans are integrated and routine validation passes, resolve the exact candidate SHA. Give a fresh reviewer or a human who did not implement the phase the approved outcomes, the full baseline-to-candidate diff, and the verification evidence. Ask them to trace producer and consumer contracts, cross-plan call chains, shared permissions, and failure paths. Save their independent report as `INTEGRATION-REVIEW.json` using [the integration review template](../templates/integration-review.json).
+
+Run `python3 "$skill_root/scripts/check_integration_review.py" "$phase_dir"` at that candidate. Missing evidence, either nonpassing verdict, and blocking findings prevent phase closure. Open a gap plan, fix and integrate it, rerun affected checks, and request a fresh review at the new candidate. Record the passing candidate SHA and report in VERIFICATION.md. For a later check after committing only the review or verification metadata, pass `--candidate "$reviewed_sha"`. The checker rejects any other changes since that candidate.
+
 ### 5. Generate Verification Report
 
 Create `.planning/phases/{phase}/{phase}-VERIFICATION.md` (see `templates/verification-report.md`):
 - Must-haves verification results table
 - Automated test results
 - Build/lint results
+- Agent Experience UAT journey results for human-interaction phases
+- Consumer acceptance results for machine-consumed behavior
+- Passing integrated candidate SHA and review report when configured
 - Issues found (with severity)
 - Gap analysis (gaps requiring fixes vs accepted gaps)
 - Phase completion status
@@ -129,7 +203,7 @@ Create `.planning/phases/{phase}/{phase}-VERIFICATION.md` (see `templates/verifi
 2. Add to STATE.md blockers/concerns for future phases
 3. Proceed with transition
 
-### 7. Generate UAT (if applicable)
+### 7. Generate Conversational UAT (if applicable)
 
 If this phase has user-facing features, run a conversational UAT session. Claude presents what SHOULD happen; the user confirms or describes what's different.
 

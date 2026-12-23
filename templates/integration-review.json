@@ -1,0 +1,15 @@
+{
+  "phase": "01-foundation",
+  "base": "<approved phase baseline SHA>",
+  "head": "<integrated candidate SHA>",
+  "reviewer": "<independent reviewer name or agent ID>",
+  "spec_compliance": {
+    "verdict": "unverified",
+    "evidence": "<phase outcomes, real call chains, shared roles and permissions examined>"
+  },
+  "code_quality": {
+    "verdict": "unverified",
+    "evidence": "<cross-plan contracts, shared state, failure handling and integration tests examined>"
+  },
+  "findings": []
+}

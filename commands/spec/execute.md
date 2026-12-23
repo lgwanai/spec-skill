@@ -27,12 +27,12 @@ Flags are documentation-only — not automatically active. A flag is active **on
 
 ## Workflow
 
-1. **Pre-Execution** — Load context (STATE.md, PROJECT.md, DOMAIN.md, USE_CASES.md, REQUIREMENTS.md, PLAN.md), validate readiness, run `python scripts/validate_trace.py .` when available, check user_setup and domain_trace
+1. **Pre-Execution** — Follow `workflows/execute-plan.md`. Load context and verify that the current plan was approved for execution; invoking the command, enabling `yolo`, or filtering by wave does not replace approval. Run plan and trace validators when available and check user_setup and domain_trace.
 2. **Filter Plans** *(if flags active)*:
    - `--wave N` → select only plans with `wave: N`
    - `--gaps-only` → select only plans with `gap_closure: true` in frontmatter
-3. **Execute in Waves** — Group plans by `wave` number. Within a wave, plans are independent and run in flexible order; waves execute sequentially. `--wave N` runs only that wave.
-4. **Per-Task** — Read first → apply domain_trace to code generation when applicable → implement → verify acceptance criteria and domain trace → atomic commit. In `--interactive`, pause for a user checkpoint between every task.
+3. **Execute in Waves** — Group plans by `wave` number. Within a wave, plans are independent and run in flexible order; waves execute sequentially. `--wave N` runs only that wave. If a plan has `worktree.enabled: true`, create/use the declared worktree before executing that plan.
+4. **Per-Task** — Read first → apply domain_trace to code generation when applicable → implement → verify acceptance criteria and domain trace → atomic commit. When the approved PLAN sets `task_review: required`, implementation tasks then follow the [independent review step](../../workflows/execute-plan.md#step-4a-independent-review-when-required). Progress requires a passing spec and code review at the reviewed commit. Fix blocking findings, verify, commit, and request a fresh review before advancing. In `--interactive`, pause for a user checkpoint between every task.
 5. **Checkpoints** — Pause at `checkpoint:*` tasks (and between tasks in `--interactive`), present to user, resume on approval
 6. **Post-Execution** — Create SUMMARY.md, update STATE.md, update PROJECT.md if needed. Phase verification/completion only fires when no incomplete plans remain.
 
@@ -51,6 +51,7 @@ WAVE 3:   Plan 05              # Depends on plans 03+04
 ## What You Produce
 
 - Code changes with atomic commits per task
+- Worktree branches for isolated plans when enabled
 - `.planning/phases/XX-name/XX-YY-SUMMARY.md` — Post-execution summary with frontmatter
 
 ## Key Rules
@@ -60,7 +61,8 @@ WAVE 3:   Plan 05              # Depends on plans 03+04
 - Human-interaction plans must implement actor/use-case/domain behavior in code, not just planning docs
 - Derived access rules must be enforced by code behavior, hidden/absent affordances, validation, guards, or tests as appropriate
 - Do NOT proceed past a failing verification
-- 3 consecutive failures → document, consult debugging references, create checkpoint for user
-- Context window filling → complete current task, commit, create `.continue-here.md`
+- At the first unexplained, reproducible failure, [investigate with DEBUG.md](../../workflows/execute-plan.md#investigate-a-reproducible-failure) before editing a fix. Re-run the original scenario after repair.
+- Context window filling → create `.continue-here.md` with the current task and any outstanding review or fix
 - `--wave N` does not mark the phase complete if other waves remain incomplete
 - `--gaps-only` is the natural pairing with `/spec-verify` fix plans
+- Worktree branches must pass merge-check and verification before merging back to the target branch

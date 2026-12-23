@@ -1,228 +1,146 @@
-<div align="center">
+# spec-skill · 规范驱动开发助手
 
-# spec-skill (规范驱动开发技能)
+`spec-skill` 帮助使用 AI 编程助手的个人和团队，把需求变成可确认的交付方案、可执行的计划和可复查的验收证据。它适合从零立项、存量系统迭代、多计划并行，以及需要明确合并和发布条件的项目。
 
-**轻量级、强大的元提示与上下文工程系统，专为 Trae、Cursor、Cline 等 AI 编程助手打造。**
+**先决定交付什么，再决定怎么做。没有通过验证的功能，不算完成。**
 
-**解决"上下文腐化"问题 —— 避免大模型在填满上下文窗口后出现的质量断崖式下降。**
+项目参考了 GSD 的阶段规划和上下文组织方式，并加入交付形态确认、Skill 封装契约、基于真实入口的验收，以及 Git worktree 管理。规划文件留在项目中，便于人员和 Agent 接手；不同宿主的命令、工具能力和规划格式不保证完全兼容。
 
-</div>
+## 从哪里开始
 
----
+在能加载本仓库 [SKILL.md](SKILL.md) 的助手中调用 `spec-skill`，直接说你遇到的问题。不要先替自己选一个技术栈。例如：
 
-## 🌟 项目最大亮点：无缝互通的 Claude Code `gsd` 技能复刻版
+> 客服同事已经在 Codex 里处理升级工单。希望每次粘贴原文后，都能按同一口径输出客户影响、已做动作和待确认事项。不要修改工单，也不要代发。请先判断应该交付什么，再跟我确认。
 
-本技能是知名开源项目 [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done/) (GSD) 技能的深度复刻版，并且对国内开发者更加友好。
+预期行为：助手先确认使用入口和交付边界，推荐在现有 Codex 中使用 Skill，而不是搭建新页面。你同意立项后，才创建规划文件；Skill 的运行契约和执行计划得到批准后，才生成目标文件。
 
-它不仅可直接用于 **Trae、Cursor、Cline** 等主流基于 Agent 的 AI 编程环境，最强大的地方在于：**本技能生成的所有规划内容（`.planning` 目录下的各类文档）与官方 Claude Code 中的 `gsd` 技能完全互通互融！**
+已有项目可以先用 `/spec-map-codebase` 梳理现有结构，或在对话中要求沿用现有交付形式开始规划。小改动可用 `/spec-quick`，但不能用快速模式绕过新增交付形态或 Skill 契约确认。
 
-这意味着你可以无缝地在不同 AI 工具之间切换接力开发（例如在 Trae 中做规划，在 Cursor 中执行），而不会丢失任何核心上下文。
+## 核心能力
 
----
+### 1. 分析需求并选择交付物
 
-## 💡 为什么需要这个技能？
+先问清谁触发、谁消费结果、他们当前在哪里工作、需要什么结果，以及有哪些权限和运行约束。比较可行方案，推荐能满足需求的最小交付，并说明不做什么。选型缺少关键事实时先问；**用户未确认形态、入口和范围，不初始化项目**。
 
-"随性编程 (Vibecoding)" 名声不佳。你描述需求，AI 生成代码，随着项目变大，你得到的往往是前后不一致、难以维护的"垃圾代码"。`spec-skill` 就是为了解决这个问题而生的。
+| 交付形态 | 什么时候适合 | 实际入口示例 |
+| --- | --- | --- |
+| **Skill** | 在现有助手中复用一套指令、规则或人工发起的流程 | 值班员粘贴工单，调用摘要 Skill |
+| **MCP 服务** | 给一个或多个现有助手提供可重复调用的工具或资源 | 客户端连接、发现并调用只读库存工具 |
+| **Agent** | 需要多步判断、根据证据选择后续动作，或在授权范围内自主执行 | 批次事件触发对账，遇到写账动作暂停审批 |
+| **脚本、CLI、定时任务** | 输入和动作相对固定，不需要适应性判断 | 命令或调度器触发固定格式转换 |
+| **API、集成、库** | 现有软件负责交互，只需要一个稳定调用契约 | 业务服务调用现有接口或导入库 |
+| **已有入口或独立页面** | 直接视觉编辑、多对象比较或协同评审不可替代 | 调度员在触屏时间轴拖动预约、查看冲突并撤销 |
+| **非软件产物** | 文档、报告等本身就能完成工作，无需额外运行环境 | 交付一份可直接用于评审的报告 |
 
-- **拒绝企业级过家家**：没有敏捷冲刺、故事点、无休止的会议和 Jira 工作流。我们只为 Solo 开发者和小型团队提供真正有效、极简的构建系统。
-- **解决上下文腐化 (Context Rot)**：将复杂的项目拆解为多个独立的、原子化的任务（Phase/Plan），每次执行时都保持清爽的上下文，确保 AI 始终保持最高水平的输出。
-- **强制的 Ask-Plan-Execute (询问-计划-执行) 机制**：有效避免大语言模型在需求模糊时盲目"幻觉"输出代码，保证你想要的东西被正确地构建。
-- **交互系统先建模人和领域**：当项目涉及 Web/App/CLI、角色或业务操作流时，先递进定义领域概念、用户角色和角色-用例关系，再连续映射到需求、路线图、计划和验收，减少数据模型返工；权限由用例行为推导，而不是提前空想出来。
-- **让业务建模进入代码生成**：领域概念和用例会进入 PLAN 的 `domain_trace`、任务级 `<domain_trace>`、执行硬门、测试和 UAT，约束模型、接口、UI/CLI 操作、访问检查和验收证据，避免只产出中间文档；`scripts/validate_trace.py` 会校验这条链路。
+无界面不等于无人参与：人在聊天里使用 Skill、在现有工具里审批 Agent 动作，仍然有用户旅程。多种形态可以组合，但每种都必须解决一个独立且已确认的问题。详见[交付选型规则](references/delivery-selection.md)。
 
----
+### 2. 将业务流程封装成 Skill
 
-## 🆕 v1.1 更新
+借鉴 `mate-skill` 的流程输入输出、依赖降级和封装后复测。新 Skill 或现有 Skill 的关键边界发生变更时，在生成前确认[交付契约](references/skill-delivery.md)：
 
-基于原版 GSD v1.37+ 的最新更新同步升级：
+| 确认维度 | 要明确的内容 |
+| --- | --- |
+| 使用者与宿主 | 谁用、在哪个助手里用、要得到什么、哪些工作不接 |
+| 触发边界 | 哪些请求应该调用、哪些相近请求不应调用；是否需要显式调用 |
+| 输入与输出 | 输入来源、格式和必填项；缺失怎么办；结果结构、去向和样例 |
+| 流程与分支 | 每个启用步骤的输入、输出和下游；异常、中断与恢复 |
+| 工具与依赖 | 必需或可选、宿主能否调用、需要哪些配置；不可用时降级还是停下来 |
+| 权限与数据 | 允许读取、修改、留存和共享什么；外部动作何时必须单独审批 |
+| 交付与验收 | 交付源文件还是压缩包、目标宿主、验收案例和证据 |
 
-- **增强的 PLAN 模板**：新增 `user_setup`（外部服务配置声明）、`execution_context`（执行期上下文引用）、更结构化的 `must_haves`（含 `min_lines`、`exports`、`contains`、`via`、`pattern` 等字段），支持 TDD 计划类型和基于 Wave 的并行执行
-- **扩展的配置系统**：新增 `mode`（交互/自动模式）、`granularity`（粗/标准/细粒度）、`parallelization`（并行控制）、`gates`（8 个确认检查点）、`safety`、`hooks` 等配置项
-- **规范制品注册表**：`templates/README.md` 作为权威的 `.planning/` 制品索引，定义了所有规范文档及其用途
-- **5 个新模板**：`VALIDATION.md`（验证架构）、`UAT.md`（用户验收测试）、`discovery.md`（阶段发现与决策）、`continue-here.md`（会话暂停/恢复）、`verification-report.md`（验证报告）
-- **存量项目分析模板**：`templates/codebase/` 目录含 7 个模板（结构、架构、技术栈、约定、集成、测试、关注点），支持 brownfield 项目分析
-- **工作流文档**：`workflows/` 目录含 4 个详细工作流（`execute-plan.md`、`verify-work.md`、`transition.md`、`health.md`），规范每个阶段的操作步骤
+每轮只问影响行为、权限或验收的问题，最多三个。契约可以随执行计划一起确认；用户只同意立项，不代表允许生成，更不代表允许安装、发布或对外执行。简单 Skill 不需要强行增加状态机、脚本或依赖。打包交付时，从干净位置解包并在约定宿主复测。
 
----
+### 3. 从用例规划到可执行任务
 
-## 🆕 v1.2 更新（同步 get-shit-done v1.37+）
+- **连续追踪业务语义。** 对角色、权限或业务行为，先定义领域和用例，再映射到需求、路线图、任务、测试和 UAT。计划中的 `domain_trace` 和任务级 `<domain_trace>` 记录这条链路。未确认的角色权限不默认开放。
+- **按结果拆阶段。** 路线图定义阶段依赖与成功标准；PLAN 定义原子任务、写入范围、验收条件和 `must_haves`。MVP 从真实入口到可观察结果拆分，不预设前端、API 或数据库。
+- **控制执行范围。** 计划评审后再实施；逐任务验证与提交，记录外部依赖、检查点和临时偏离。独立计划可按 Wave 并行，有依赖或写入冲突的计划串行处理。
+- **支持存量与接力。** 先分析既有架构、技术栈、依赖、测试与约定。用 `STATE.md` 记录进度、决策和阻塞；长任务可用 `.continue-here.md` 交接。更换助手时先检查目标宿主能否加载同样的命令和工具。
 
-继续与上游 GSD v1.37+ 对齐，本次同步聚焦"去耦 + 调试/验证增强"：
+### 4. 从真实入口验收，卡点修完再重跑
 
-- **8 个新 references**：`checkpoints.md`（checkpoint 协议与自动化原则）、`common-bug-patterns.md`（跨技术栈 bug 分类法）、`debugger-philosophy.md`（调试纪律：用户=报告者，Claude=调查者）、`thinking-models-debug.md`（结构化推理模型：Fault Tree/Hypothesis-Driven）、`domain-probes.md`（按技术领域的深度追问）、`ai-evals.md`（AI 产品评估方法论）、`tdd.md`（TDD 哲学与决策清单）、`user-story-template.md`（用户故事三槽位模板）
-- **6 个新 templates**：`SECURITY.md`（STRIDE 威胁建模）、`DEBUG.md`（调试会话追踪）、`retrospective.md`（阶段回顾）、`user-profile.md`（开发者偏好画像）、`user-setup.md`（人工配置清单）、`research.md`（技术调研：来源优先级/置信度分级）
-- **commands 新 flags**：`spec-quick`（`--discuss`/`--full`/`--validate`/`--research` + `list`/`status`/`resume` 子命令）、`spec-execute`（`--wave N`/`--gaps-only`/`--interactive`）、`spec-health`（`--context`）、`spec-plan`（`--prd <file>`/`--mvp`/`--gaps`）
-- **workflows 4 个去耦合并改进**：`execute-plan`（原子关闭不变量等 10 项）、`health`（error_codes 表 + W009/W019）、`transition`（verification debt + partial_completion）、`verify-work`（UAT 大幅增强：五态 + 严重度推断 + cold-start smoke test）
-- **templates 修改**：`verification-report`（三态验证 ✓/✗/? + Anti-Patterns Found）、`UAT`（五态模型 pending/pass/issue/skipped/blocked + 严重度推断）、`STATE`（Deferred Items 表）、`config.json`（新增 `ship.pr_body_sections` / `git.create_tag`）
-- **去耦原则**：所有内容去 GSD 化（`/gsd-`→`/spec-`、无子代理、无外部路径、无 gsd-sdk/state-lock/surface/worktree）
+结构检查、测试和构建不能代替交付验收。[验收工作流](workflows/verify-work.md)区分：
 
----
+- **技术验证**：运行适用的测试、构建、Lint 和类型检查；对照 `must_haves` 验证承诺的行为、产物和连接。
+- **有人操作**：体验者 Agent 扮演用例中的角色，从自然入口开始，不靠源码提示、不绕过界面或对话流程。检查能否完成目标、下一步是否清楚、错误后能否恢复，以及结果是否符合预期。遇到卡点先修复，再重走同一旅程。
+- **机器调用**：通过实际客户端、库的公开接口或任务触发器跑正常与失败场景，观察返回结果和副作用。混合交付两类都要做。缺少必需宿主、凭证或安全测试数据时记为阻塞，不靠源码阅读标记通过。
 
-## 🧠 核心机制：上下文工程 (Context Engineering)
+例如，Skill 在目标宿主里验证触发及不触发；MCP 用客户端走连接、发现与调用；Agent 验证缺证暂停、人工审批和重复执行；页面用浏览器走完用户操作。仓库维护了[试点用例与复测标准](tests/delivery-forward-test.md)。其中本地 MCP 会话不等于生产宿主接入，触屏模拟不等于实体硬件验收。
 
-强大的 AI 必须要有正确的上下文。大多数人没有做到这一点，而 `spec-skill` 会为你自动管理。
+### 5. Git worktree 并行和发布门禁
 
-### 核心规划文档
+`spec-skill` 负责按依赖和写入范围拆解工作，给独立计划分配 worktree，并管理验证、合并次序和最终发布范围。脚本和工作流各自承担不同职责：
 
-| 文件 | 模板 | 作用 |
-|------|------|------|
-| `PROJECT.md` | `templates/PROJECT.md` | 项目愿景、需求、约束、关键决策 |
-| `DOMAIN.md` | `templates/DOMAIN.md` | 有人参与交互时的领域概念/模块/entity，支持从大模块到子实体的递进拆解 |
-| `USE_CASES.md` | `templates/USE_CASES.md` | 有人参与交互时的用户/角色、角色目标、角色-领域操作，以及由用例推导出的访问规则 |
-| `REQUIREMENTS.md` | `templates/REQUIREMENTS.md` | 需求边界与可追溯性，明确 v1/v2/超纲 |
-| `ROADMAP.md` | `templates/ROADMAP.md` | 阶段分解路线图，含成功标准和进度跟踪 |
-| `STATE.md` | `templates/STATE.md` | 跨会话记忆：当前位置、决策、阻碍、性能指标 |
-| `config.json` | `templates/config.json` | 工作流配置：并行化、质量门、安全设置 |
+1. **登记范围。** 在目标分支提交 `.planning/worktree-release.json`，列明计划 ID、分支、基线、用例和总结位置。
+2. **隔离实现并验收。** 在各 worktree 提交实现、总结与测试报告。受测提交之后，单独提交对应的验证凭据；凭据包含必需检查和用例通过记录。
+3. **验证后合并。** `merge-check` 和 `merge` 核验清洁状态、已提交的凭据以及它与源提交的绑定。缺证、漏用例、证据过期或未通过会阻止合并。不要用 squash 或 cherry-pick 替代受管理的合并。
+4. **候选版本重新验证。** `release-check` 按已提交的清单和 Git 本地分支核对，不依赖 worktree 目录是否还在。未完成项默认阻断发布，并向用户列出不合入的功能、用例和原因。只有对同一候选 SHA 和确切计划取得排除批准，才能继续部分发布。工作流仍须在集成后的候选版本跑验证，且只打包通过验收的那个提交。
 
-### 阶段执行文档
+`worktree_manager.py` 校验的是 Git 历史、清单和证据，不替你执行测试、验证批准者身份或自动部署。它也不阻拦绕过脚本的原生 Git 命令；团队应把受管理的门禁接入自己的合并和发布流程。配置和命令示例见 [Worktree 工作流](workflows/worktree.md)。
 
-| 文件 | 模板 | 作用 |
-|------|------|------|
-| `PLAN.md` | `templates/PLAN.md` | 可执行的原子任务计划，XML 结构，含 must_haves 和目标逆向验证 |
-| `SUMMARY.md` | `templates/SUMMARY.md` | 阶段完成后总结，含依赖图和上下文组装元数据 |
-| `CONTEXT.md` | `templates/discovery.md` | 阶段讨论中捕获的设计决策、用户偏好和假设 |
-| `VALIDATION.md` | `templates/VALIDATION.md` | 验证架构，含 Given/When/Then 测试场景 |
-| `UAT.md` | `templates/UAT.md` | 用户验收测试结果与问题跟踪 |
-| `VERIFICATION.md` | `templates/verification-report.md` | 执行后验证报告，对照 must_haves 逐项检查 |
+## 常用命令
 
-### 会话连续性
+宿主支持相关命令注册时可直接调用；否则可以用自然语言指定对应流程。命令文件在 [commands/spec/](commands/spec/)。
 
-| 文件 | 作用 |
-|------|------|
-| `.continue-here.md` | 会话暂停时的交接文件，记录当前位置和待办事项 |
-| `.planning/todos/` | 跨会话捕获的想法和待办任务 |
+| 命令 | 用途 |
+| --- | --- |
+| `/spec-new` | 从需求澄清和交付选择开始，确认后立项 |
+| `/spec-map-codebase` | 分析存量代码库和工程约定 |
+| `/spec-plan <阶段>` | 讨论、研究并生成 PLAN；支持 `--prd <文件>`、`--mvp`、`--gaps` |
+| `/spec-execute <阶段>` | 按批准的计划执行。PLAN 可通过 `task_review: required` 启用独立评审。支持 `--wave N`、`--gaps-only`、`--interactive` |
+| `/spec-verify <阶段>` | 执行技术验证、真实入口验收，记录缺口与复测 |
+| `/spec-transition` / `/spec-next` | 更新阶段状态，判断并确认下一步 |
+| `/spec-quick <任务>` | 轻量小任务；可加 `--discuss`、`--research`、`--validate` 或 `--full` |
+| `/spec-worktree <子命令>` | 创建、查看、检查合并、合并、检查发布、清理 |
+| `/spec-health` / `/spec-config` / `/spec-help` | 规划健康检查、配置与帮助；健康检查可用 `--context` 或 `--repair` |
 
----
+## 规划产物
 
-## 🎯 使用场景
+项目资料保存在 **目标项目**的 `.planning/`，不会成为交付应用的默认代码结构。
 
-- **从零启动复杂项目**：将模糊的初始想法转化为结构清晰、分步骤可执行的开发计划，确保项目地基稳固。
-- **大型需求迭代与重构**：在现有项目中添加复杂功能时，通过多轮讨论澄清边界，确保前后逻辑一致且不破坏现有架构。
-- **控制 AI "幻觉" 与代码发散**：通过强制的"用户确认"机制（Ask-Wait-Ask），防止 AI 偏离开发目标。
-- **规范化团队 AI 开发流**：统一 AI 辅助开发的过程产出，方便团队其他成员或未来的 AI Agent 接手。
-- **存量项目分析**：通过 `templates/codebase/` 模板系统分析现有代码库的架构、技术栈、约定和技术债务。
-- **跨会话协作**：通过 `continue-here.md` 和 `STATE.md` 实现会话暂停和恢复，支持多人接力开发。
-- **外部服务集成**：通过 PLAN 模板的 `user_setup` 字段声明需要人工配置的外部服务（API 密钥、数据库、第三方服务）。
+| 产物 | 用途 |
+| --- | --- |
+| `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md` | 已确认的交付决定、范围与阶段目标 |
+| `DOMAIN.md`、`USE_CASES.md` | 领域概念、角色、用例与由行为推导的权限 |
+| `SKILL-CONTRACT.md` 或阶段上下文 | 适用时记录已确认的 Skill 封装边界 |
+| `STATE.md`、`config.json` | 进度、已知阻塞与工作流设置 |
+| `phases/*/*-PLAN.md`、`*-SUMMARY.md` | 可执行计划和实际执行总结；初始化不预造占位文件 |
+| `*-VERIFICATION.md`、`*-UAT.md` | 技术检查、机器调用、用户旅程、问题和复测证据 |
+| `worktree-release.json`、`worktree-evidence/*.json` | 启用受管理 worktree 时的发布清单与验收凭据 |
 
----
+完整索引参见[规范制品模板](templates/README.md)。
 
-## 🚀 核心工作流 (How It Works)
+## 安装、本地检查与分发
 
-在对话框中唤醒并使用该技能（例如发送："@spec-skill 帮我开发一个基于 React 的待办事项工具"）。工作流将严格遵循以下步骤：
+国内或其他宿主的加载路径、命令不可用和验证失败时的处理，参见[中文使用指南与排障](references/usage-faq.md)。
 
-1. **项目初始化**：AI 会帮你梳理并创建项目的基础上下文文件（`.planning/PROJECT.md`、`config.json` 等）。
-2. **交互门判断（阻塞阶段）**：如果系统涉及人参与交互（Web/App/CLI、角色、业务流程，或用户说要新增一个由人操作的功能），先完成 `.planning/DOMAIN.md` 和 `.planning/USE_CASES.md`；纯库、内部重构、基础设施任务可轻量跳过并记录原因。
-3. **需求讨论（阻塞阶段）**：AI 会围绕需求进行多轮提问，直到彻底理清功能边界、角色-用例关系和技术栈约束。参考 `references/questioning.md`。
-4. **路线图规划**：AI 会将需求拆解为多个开发阶段（Phase），并生成 `.planning/ROADMAP.md`。
-5. **阶段计划与评审（阻塞阶段）**：在进入每一个 Phase 之前，AI 会进行调研并生成详细的原子化任务计划 `PLAN.md`。**此时 AI 会停止操作并等待你的确认**。
-6. **代码执行**：你确认后，AI 按照 `workflows/execute-plan.md` 执行：逐任务实现→逐任务验证→逐任务原子提交。
-7. **验证与总结**：每阶段完成后，AI 按照 `workflows/verify-work.md` 对照 must_haves 进行目标逆向验证，失败则生成修复计划，成功则按照 `workflows/transition.md` 更新项目状态并准备下一阶段。
-8. **健康检查**：随时可通过 `workflows/health.md` 检查 `.planning/` 目录完整性，支持自动修复。
+1. 克隆或取得本仓库。按照宿主的本地 Skill 加载或导入方式安装；保留 `SKILL.md` 和它引用的目录结构。
+2. 仅需使用时，不必先生成压缩包。要分发 **spec-skill 自身**时，在本仓库运行 `python3 scripts/package_skill.py`，产物写入 `dist/`。压缩包不是对目标项目的发布授权，也不会自动触发其 worktree 发布检查。
+3. 以 Skill 名称调用；如果宿主没有注册斜杠命令，可以让助手加载 `SKILL.md`，然后描述任务。
 
----
+在本仓库运行自动回归：
 
-## 📂 项目结构
-
-```
-spec-skill/
-├── SKILL.md                  # 技能定义与核心工作流
-├── README.md                 # 本文件
-├── templates/                # 文档模板（26 个文件）
-│   ├── README.md             # 规范制品注册表（权威索引）
-│   ├── PROJECT.md            # 项目愿景模板
-│   ├── DOMAIN.md             # 领域概念模板 ★ 新增
-│   ├── USE_CASES.md          # 角色与用例模板 ★ 新增
-│   ├── ROADMAP.md            # 路线图模板
-│   ├── STATE.md              # 状态记忆模板
-│   ├── REQUIREMENTS.md       # 需求模板
-│   ├── PLAN.md               # 阶段计划模板 ★ v1.1 增强
-│   ├── SUMMARY.md            # 总结模板
-│   ├── config.json           # 配置模板 ★ v1.1 扩展
-│   ├── discovery.md          # 阶段发现模板 ★ 新增
-│   ├── VALIDATION.md         # 验证架构模板 ★ 新增
-│   ├── UAT.md                # 用户验收模板 ★ 新增
-│   ├── continue-here.md      # 会话交接模板 ★ 新增
-│   ├── verification-report.md # 验证报告模板 ★ 新增
-│   ├── SECURITY.md           # STRIDE 威胁建模模板 ★ v1.2 新增
-│   ├── DEBUG.md              # 调试会话追踪模板 ★ v1.2 新增
-│   ├── retrospective.md      # 阶段回顾模板 ★ v1.2 新增
-│   ├── user-profile.md       # 开发者偏好画像模板 ★ v1.2 新增
-│   ├── user-setup.md         # 人工配置清单模板 ★ v1.2 新增
-│   ├── research.md           # 技术调研模板（来源优先级/置信度分级）★ v1.2 新增
-│   └── codebase/             # 存量项目分析模板 ★ 新增
-│       ├── structure.md      # 目录结构与模块
-│       ├── architecture.md   # 架构模式与组件关系
-│       ├── stack.md          # 技术栈与版本
-│       ├── conventions.md    # 编码约定与命名规范
-│       ├── integrations.md   # 外部服务与依赖
-│       ├── testing.md        # 测试方法与覆盖率
-│       └── concerns.md       # 已知问题与技术债务
-├── workflows/                # 工作流文档 ★ 新增
-│   ├── execute-plan.md       # 计划执行（含原子提交、错误恢复）
-│   ├── verify-work.md        # 阶段验证（含 must_haves 检查、UAT）
-│   ├── transition.md         # 阶段转换（含上下文更新、下一阶段准备）
-│   └── health.md             # 健康检查（含完整性验证、自动修复）
-├── references/               # 参考文档（2 → 10）★ v1.2 扩充
-│   ├── questioning.md        # 提问策略与心理模型
-│   ├── verification-patterns.md # 验证模式与工作流
-│   ├── checkpoints.md        # Checkpoint 协议与自动化原则 ★ v1.2 新增
-│   ├── common-bug-patterns.md # 跨技术栈 bug 分类法 ★ v1.2 新增
-│   ├── debugger-philosophy.md # 调试纪律（用户=报告者，Claude=调查者）★ v1.2 新增
-│   ├── thinking-models-debug.md # 结构化推理模型（Fault Tree/Hypothesis-Driven）★ v1.2 新增
-│   ├── domain-probes.md      # 按技术领域的深度追问 ★ v1.2 新增
-│   ├── ai-evals.md           # AI 产品评估方法论 ★ v1.2 新增
-│   ├── tdd.md                # TDD 哲学与决策清单 ★ v1.2 新增
-│   └── user-story-template.md # 用户故事三槽位模板 ★ v1.2 新增
-└── scripts/                  # 自动化脚本
-    ├── init_project.py       # 项目初始化
-    ├── validate_project.py   # 项目校验
-    ├── validate_trace.py     # 领域/用例到 PLAN 的 trace 校验
-    └── package_skill.py      # 技能打包分发
+```bash
+python3 -B -m unittest discover -s tests -v
 ```
 
----
+从源码仓库运行真实 Codex 会话回归，验证交付入口和契约确认、评审门禁、首次未知失败后的根因调查，以及新会话续跑和跨任务集成评审。需要已登录的 Codex CLI 和 Git，会实际调用模型。[运行说明](tests/delivery-forward-test.md)
 
-## 📦 安装方式
+```bash
+python3 -B tests/codex_live/run.py
+```
 
-要将本技能安装并导入到你的 AI Agent 或 IDE（如 Trae, Cursor, Cline）中，请按照以下步骤操作：
+Git 项目的执行进度按 PLAN 记录，可从已提交、待评审的位置续跑。同一 Wave 的计划应具有独立的写入范围和接口依赖。需要整阶段独立评审时，在实施前提交获批的集成评审范围与基线。[执行流程](workflows/execute-plan.md) · [阶段验证](workflows/verify-work.md)
 
-1. **克隆仓库**：
-   ```bash
-   git clone git@github.com:lgwanai/spec-skill.git
-   cd spec-skill
-   ```
+用 `python3 -B tests/codex_live/run.py --case worktree-e2e` 在同一个临时项目中验证预检、续跑、合并顺序和转阶段门禁。运行目录保留 Codex 会话日志、提交 SHA 和各阶段的 `checkpoints.json`。
 
-2. **打包技能**：
-   运行项目内置的打包脚本，将技能文件打包为可分发的 `.zip` 压缩包：
-   ```bash
-   python scripts/package_skill.py
-   ```
-   *打包完成后，你会在项目根目录的 `dist/` 文件夹下看到生成的 `spec-skill_*.zip` 文件。*
+在目标项目使用时，分别用 [项目检查](scripts/validate_project.py)、[计划检查](scripts/validate_plan.py) 和 [追踪检查](scripts/validate_trace.py) 检查对应文件。运行时测试按项目实际宿主和技术栈执行，不能由这些文档检查替代。
 
-3. **导入到 IDE/Agent**：
-   - 打开 Trae IDE 或兼容的 Agent 平台的"技能（Skills）"管理面板。
-   - 选择"导入技能"，并上传刚才生成的 `.zip` 包。
-   - 导入成功后，技能名称将显示为 `spec-skill`。
+## 仓库导航
 
----
-
-## ❓ 常见问题 (FAQ)
-
-**Q1: 为什么 AI 一直在问我问题，而不是直接给我写代码？**
-**A1:** 这是本技能的核心机制。为了保证开发质量，`spec-skill` 强制在编写代码前必须理清所有模糊的需求细节。如果你只需要一段简单的代码片段，建议直接向基础 AI 助手提问，无需调用本技能。可通过 `config.json` 中的 `gates` 配置调整确认检查点的严格程度。
-
-**Q2: 每次生成 Plan 之后 AI 就停下来了，这是 Bug 吗？**
-**A2:** 不是 Bug。在生成阶段计划（PLAN）后，系统被强制设定为"等待用户确认"。你必须显式地告诉 AI "计划没问题，请继续"或者"修改一下第三步"，它才会进行实质性的代码编写和文件修改。如果希望减少确认步骤，可将 `config.json` 中的 `mode` 设为 `"yolo"`（不推荐）。
-
-**Q3: 项目中的 `scripts`、`templates`、`workflows` 目录分别有什么用？**
-**A3:**
-- `scripts/` — 可执行的自动化工具：项目初始化、结构校验、trace 校验、技能打包。
-- `templates/` — 所有规范文档的模板文件，含 `codebase/` 子目录用于存量项目分析。参见 `templates/README.md` 获取完整制品索引。
-- `workflows/` — 各阶段的操作步骤文档（执行计划、验证工作、阶段转换、健康检查），AI 在执行对应阶段时会加载这些文档。
-- `references/` — 参考文档，用于指导 AI 的提问策略和验证方法。
-
-**Q4: 如何暂停工作并在之后恢复？**
-**A4:** 告诉 AI "暂停工作"，它会自动创建 `.continue-here.md` 文件，记录当前的阶段、计划、任务位置。下次恢复时，AI 会读取该文件并从中断处继续。
-
-**Q5: 如何在现有项目中使用 spec-skill？**
-**A5:** 使用 `templates/codebase/` 下的模板，让 AI 先分析你的代码库（结构、架构、技术栈、约定），然后将分析结果作为项目上下文载入，再开始规划新的开发工作。
+- [SKILL.md](SKILL.md)：Agent 的能力入口与跨阶段硬规则。
+- [workflows/](workflows/)：执行、验收、阶段转换、健康检查与 worktree 管理。
+- [references/](references/)：交付选型、Skill 契约、提问、检查点和验证方法。
+- [templates/](templates/)：规范文档模板，包含存量项目分析、测试、调研、安全和会话交接。
+- [scripts/](scripts/)：初始化、静态校验、Git worktree 管理与技能打包。
+- [tests/](tests/)：自动回归与独立会话复测场景。

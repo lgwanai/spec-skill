@@ -1,40 +1,15 @@
 ---
 name: spec-new
-description: "Initialize a new spec-driven project. Full initialization flow: questions → domain/use cases when humans interact → requirements → roadmap. Creates .planning/ directory structure with PROJECT.md, DOMAIN.md, USE_CASES.md, REQUIREMENTS.md, ROADMAP.md, STATE.md, and config.json."
-argument-hint: "[project-name]"
+description: "先澄清目标并确认交付形态，再初始化项目、定义需求与路线图。不默认使用界面。"
+argument-hint: "[项目名称]"
 ---
 
-# /spec-new — New Project Initialization
+# /spec-new：项目立项
 
-Trigger the `spec-skill` skill and execute the project initialization workflow.
+1. **只读澄清。** 如已有 `.planning/`，先了解现状，不覆盖或重建。按问题推进，确认目标、调用方、现有入口、期望结果和限制；需要时参考 [提问指南](../../references/questioning.md)。
+2. **确认交付后才立项。** 按 [交付选型](../../references/delivery-selection.md) 列出可行形态，给出推荐、入口、理由和不做什么。让用户明确确认交付边界和立项；在此之前不创建文件。新 Skill 后续还要确认 [Skill 交付契约](../../references/skill-delivery.md)，才能生成目标文件。
+3. **建模人和业务。** 按 [PROJECT 模板](../../templates/PROJECT.md) 记录确认来源和验收入口。人参与操作、评审或审批，或业务角色、权限影响行为时，先建立 `DOMAIN.md` 和 `USE_CASES.md`，从用例推导权限。纯机器调用以公开契约验收；不适用时记录原因。
+4. **定义范围与路线图。** 区分当期、后续和范围外需求；交互需求要对应到角色、用例和领域概念。按可观察结果拆阶段，关联需求 ID 和验收场景。
+5. **生成规划基线。** 将 `PROJECT.md`、适用的领域/用例文档、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` 和 `config.json` 写入 `.planning/`。使用初始化脚本时，在批准后传用户确认的 `--deliverable`、`--entry-point` 和 `--confirm-delivery`；补齐理由、范围外内容、确认来源和验收入口。不要预造 `PLAN` 或 `SUMMARY`。
 
-## Workflow
-
-1. **Questions** — Ask until the user's idea is fully understood (goals, constraints, tech preferences, edge cases)
-2. **Interaction Gate** — Decide whether humans interact with the system. Required for web/app/UI/dashboard/form/human-facing CLI/business workflows/roles/derived access/collaboration. Also required when the user says "add/build a feature" and that feature is operated by a person.
-3. **Domain Model** — When the gate is required, define top-level concepts/modules first, then recursively decompose only the concepts needed for current system design in DOMAIN.md.
-4. **Actors and Use Cases** — When the gate is required, define roles and role-to-domain operations in USE_CASES.md before roadmap planning.
-5. **Derived Access Rules** — Derive role capabilities from the use-case matrix. Do not invent a separate permission model before behavior exists.
-6. **Requirements** — Extract v1, v2, and out-of-scope items. User-facing v1 requirements must trace to use cases when the gate is required.
-7. **Roadmap** — Create phases mapped to requirements and use cases.
-8. **Initialize** — Create `.planning/` directory with PROJECT.md, DOMAIN.md, USE_CASES.md, REQUIREMENTS.md, ROADMAP.md, STATE.md, config.json
-
-## What You Produce
-
-- `.planning/PROJECT.md` — Project vision and context
-- `.planning/DOMAIN.md` — Domain vocabulary and concept model when humans interact with the system
-- `.planning/USE_CASES.md` — Actors, roles, role-to-domain operations, and derived access rules when humans interact with the system
-- `.planning/REQUIREMENTS.md` — Scoped requirements with traceability
-- `.planning/ROADMAP.md` — Phase decomposition with success criteria
-- `.planning/STATE.md` — Project memory and session state
-- `.planning/config.json` — Workflow configuration
-
-## Key Rules
-
-- **STOP and WAIT** for user confirmation before creating any files
-- Use `references/questioning.md` for questioning strategies
-- Follow `templates/PROJECT.md` template structure
-- If people interact with the system, do not skip DOMAIN.md and USE_CASES.md
-- DOMAIN.md and USE_CASES.md are upstream inputs to REQUIREMENTS.md and ROADMAP.md, not separate side documents
-- If people do not interact with the system, record the interaction gate as not required and keep the domain/use-case artifacts lightweight
-- Check for existing `.planning/` — if found, offer to reinitialize or merge
+完成后说明已确认范围、下一个阶段和仍待回答的问题。未经阶段讨论和计划批准，不进入实现。

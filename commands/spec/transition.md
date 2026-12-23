@@ -11,7 +11,7 @@ See `workflows/transition.md` for the complete transition procedure.
 
 ## Workflow
 
-1. **Verify Completion** — Confirm all plans have SUMMARY.md, verification passed, UAT completed
+1. **Verify Completion** — Confirm all plans have SUMMARY.md, verification passed, Agent Experience UAT passed for human-interaction work, and conversational UAT completed when required
 2. **Update PROJECT.md** — Move completed requirements to Validated, add new decisions, refresh context
 3. **Update ROADMAP.md** — Mark phase complete, add completion date, update progress
 4. **Update STATE.md** — Set position to next phase, update metrics, record transition
@@ -27,6 +27,7 @@ See `workflows/transition.md` for the complete transition procedure.
 ## Key Rules
 
 - Never transition with unresolved critical issues
+- Never transition, build, export, or publish with unmerged worktree functionality unless the user explicitly accepts that those features are excluded
 - Always present the transition summary to the user
 - Wait for explicit confirmation before starting next phase discussion
 - If user wants to pause, create `.continue-here.md` with assembled context

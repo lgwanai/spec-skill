@@ -1,46 +1,23 @@
 ---
 name: spec-help
-description: "Show all spec-skill commands and usage guide. Lists available commands, their descriptions, and example usage."
+description: "按任务查找 spec-skill 命令、常见入口和排障说明。只提供信息，不启动工作流。"
 ---
 
-# /spec-help — Command Reference
+# /spec-help：命令与帮助
 
-Trigger the `spec-skill` skill and display the full command reference.
+按用户当前任务推荐下表中的标准名称。只做导航，不初始化、执行或修改文件。
 
-## When Invoked
+| 命令 | 什么时候用 |
+| --- | --- |
+| `/spec-new` | 先澄清并确认交付，再立项 |
+| `/spec-map-codebase` | 分析存量代码和工程约定 |
+| `/spec-plan <阶段>` | 讨论、研究并评审阶段计划 |
+| `/spec-execute <阶段>` | 执行已批准的计划 |
+| `/spec-verify <阶段>` | 技术验证、真实入口验收与复测 |
+| `/spec-transition` / `/spec-next` | 更新阶段或决定下一步 |
+| `/spec-quick <任务>` | 完成小而清晰的改动 |
+| `/spec-worktree <子命令>` | 隔离、合并与检查发布 |
+| `/spec-health` / `/spec-config` | 检查规划资料或查看及修改配置 |
+| `/spec-help` | 查看本说明 |
 
-Display all available commands with descriptions and usage patterns. Do NOT start any workflow — this is informational only.
-
-## Output Format
-
-```
-# spec-skill Commands
-
-## Core Workflow
-/spec-new           Initialize a new spec-driven project
-/spec-plan <N>      Research and plan phase N
-/spec-execute <N>   Execute all plans for phase N
-/spec-verify <N>    Verify phase N completion
-/spec-transition    Complete current phase, prepare next
-/spec-next          Auto-detect and run next step
-
-## Utilities  
-/spec-health [--repair]  Check .planning/ integrity
-/spec-quick <task>       Execute ad-hoc task
-/spec-map-codebase       Analyze existing codebase
-/spec-config             Show/update config.json
-
-## Project Structure
-.planning/                All planning documents
-templates/                Document templates, including DOMAIN.md and USE_CASES.md for human-interaction systems
-workflows/                Workflow step-by-step docs
-references/               Questioning and verification guides
-
-Quick start: /spec-new
-```
-
-## Key Rules
-
-- Display this output directly — do NOT start any workflow
-- If a user invokes a command you don't recognize, suggest `/spec-help`
-- Mention `templates/README.md` for the full artifact reference
+宿主没有注册斜杠命令时，可以说“加载 spec-skill，按立项流程先选交付物”。遇到找不到命令、验收受阻或发布失败，请查看 [中文使用指南与排障](../../references/usage-faq.md)。规划文件见 [模板索引](../../templates/README.md)。

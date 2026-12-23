@@ -91,6 +91,14 @@ Each task was committed atomically:
 
 _Note: TDD tasks may have multiple commits (test → feat → refactor)_
 
+## Independent Task Reviews
+
+[Include for plans with `task_review: required`. Add the passing report and any advisory follow-up for each implementation task.]
+
+| Task | Reviewed commit | Spec compliance | Code quality | Passing report | Advisory follow-up |
+|------|-----------------|-----------------|--------------|----------------|--------------------|
+| [Task N] | [full SHA] | pass | pass | [NN-MM-TASK-N-REVIEW-R.json] | [finding or none] |
+
 ## Files Created/Modified
 - `path/to/file.ts` - What it does
 - `path/to/another.ts` - What it does

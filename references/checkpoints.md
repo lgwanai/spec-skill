@@ -9,7 +9,7 @@ Plans execute autonomously. Checkpoints formalize interaction points where human
 2. **Claude sets up the verification environment** - Start dev servers, seed databases, configure env vars
 3. **User only does what requires human judgment** - Visual checks, UX evaluation, "does this feel right?"
 4. **Secrets come from user, automation comes from Claude** - Ask for API keys, then Claude uses them via CLI
-5. **Auto-mode bypasses verification/decision checkpoints** - When `mode: yolo` in config: human-verify auto-approves, decision auto-selects first option, human-action still stops (auth gates cannot be automated). Destructive actions still confirm per `safety.always_confirm_destructive`.
+5. **Auto-mode skips only non-blocking prompts.** Never auto-approve required human verification, select an unresolved decision for the user, or treat missing authorization as granted. The confirmation precedence in [SKILL.md](../SKILL.md) applies in every mode.
 
 </overview>
 

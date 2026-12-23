@@ -57,6 +57,18 @@
     "create_tag": true
   },
 
+  "worktrees": {
+    "enabled": false,
+    "base_dir": "../.spec-worktrees",
+    "branch_prefix": "spec/",
+    "auto_create_for_parallel_plans": false,
+    "merge_target": "current",
+    "merge_strategy": "no-ff",
+    "remove_after_merge": false,
+    "require_clean_before_merge": true,
+    "require_validation_before_merge": true
+  },
+
   "phases": {
     "max_plans_per_phase": 5,
     "default_wave_size": 2,

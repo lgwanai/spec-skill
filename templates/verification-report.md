@@ -74,6 +74,30 @@ score: [N/M] must-haves verified
 |------|-----------------------|--------------------------------|--------|
 | [Role can operation concept] | [test/UI/API evidence] | [blocked/hidden/unavailable evidence] | ✓ VERIFIED |
 
+## Agent Experience UAT
+
+[Required for human-interaction/business phases. If not applicable, write "Not applicable - interaction gate not required."]
+
+| Journey | Actor | Use Case | Entry Point | Verdict | Evidence | Repair Status |
+|---------|-------|----------|-------------|---------|----------|---------------|
+| [Actor completes goal] | [Role] | [UC-___] | [URL/command/screen] | ✓ PASS | [screenshot/output/notes] | not_needed |
+| [Denied operation unavailable] | [Role] | [UC-___] | [URL/command/screen] | ✗ ISSUE | [where flow broke] | needs_fix |
+
+### Experience Quality Checks
+
+| Journey | Flow Complete | No Obstruction | No Ambiguity | No Path Fracture | Matches Expectation |
+|---------|---------------|----------------|--------------|------------------|---------------------|
+| [Journey] | [pass/issue/blocked] | [pass/issue/blocked] | [pass/issue/blocked] | [pass/issue/blocked] | [pass/issue/blocked] |
+
+## Consumer Acceptance
+
+[Required when the phase changes a machine-consumed behavior. Test through the public entry point recorded in PROJECT.md. If none changed, record why this section is not applicable.]
+
+| Scenario | Consumer and Entry Point | Input or Fixture | Expected Outcome | Observed Result and Evidence | Verdict |
+|----------|--------------------------|------------------|------------------|------------------------------|---------|
+| [Normal invocation] | [client or trigger] | [request/fixture] | [result and side effects] | [response/log/artifact] | [pass/issue/blocked] |
+| [Applicable failure or recovery] | [client or trigger] | [request/fixture] | [error, recovery, or no side effect] | [response/log/artifact] | [pass/issue/blocked] |
+
 ## Automated Tests
 
 | Test Suite | Tests Run | Passed | Failed | Coverage |
@@ -152,6 +176,8 @@ None — all verifiable items checked programmatically.
 - [ ] Automated tests pass
 - [ ] Build and lint pass
 - [ ] No critical issues unresolved
+- [ ] Agent Experience UAT passed for every human-interaction use case
+- [ ] Applicable consumer acceptance scenarios passed at the public entry point
 - [ ] UAT completed (if applicable)
 
 **Phase status:** [Ready for transition / Needs fixes / Blocked]
@@ -187,6 +213,8 @@ None — all verifiable items checked programmatically.
 - After all phase plans execute
 - Before transitioning to next phase
 - After fix plans execute (re-verify)
+- Before merging a worktree branch
+- Before final build/export/publish
 
 **Must-haves verification:**
 - Truths: Manually verify each observable behavior — ✓ VERIFIED / ✗ FAILED / ? UNCERTAIN
@@ -217,3 +245,6 @@ None — all verifiable items checked programmatically.
 
 **Verification is goal-backward:**
 Don't just check "did tasks complete?" — check "does the system behave as the phase goal requires?" Task completion ≠ Goal achievement. This verification catches that gap.
+
+**Agent Experience UAT is a hard gate:**
+For human-facing work, code correctness is insufficient. The agent must impersonate each relevant actor and complete the use-case journey from the natural entry point. Any obstruction, ambiguity, broken navigation, missing feedback, denied path leak, or unclear next action is a gap that must be fixed and retested before passing verification.

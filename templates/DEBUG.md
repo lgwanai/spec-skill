@@ -9,7 +9,7 @@ Template for `.planning/debug/[slug].md` — active debug session tracking.
 ```markdown
 ---
 status: gathering | investigating | fixing | verifying | awaiting_human_verify | resolved
-trigger: "[verbatim user input]"
+trigger: "[user-reported symptom or first failed plan check]"
 created: [ISO timestamp]
 updated: [ISO timestamp]
 ---
@@ -28,7 +28,7 @@ next_action: [immediate next step — be specific, not "continue investigating"]
 expected: [what should happen]
 actual: [what actually happens]
 errors: [error messages if any]
-reproduction: [how to trigger]
+reproduction: [exact command or public steps, inputs, working directory, relevant setup]
 started: [when it broke / always broken]
 
 ## Eliminated
@@ -51,7 +51,7 @@ started: [when it broke / always broken]
 
 root_cause: [empty until found]
 fix: [empty until applied]
-verification: [empty until verified]
+verification: [original scenario rerun, observed result and status, other checks run]
 files_changed: []
 ```
 
@@ -61,7 +61,7 @@ files_changed: []
 
 **Frontmatter (status, trigger, timestamps):**
 - `status`: OVERWRITE - reflects current phase
-- `trigger`: IMMUTABLE - verbatim user input, never changes
+- `trigger`: IMMUTABLE - record the original user report or failed plan, task, and check
 - `created`: IMMUTABLE - set once
 - `updated`: OVERWRITE - update on every change
 
@@ -75,7 +75,7 @@ files_changed: []
 **Symptoms:**
 - Written during initial gathering phase
 - IMMUTABLE after gathering complete
-- Reference point for what we're trying to fix
+- Reference point for the original replay. Record the initial and reproduced output and status when available.
 - Fields: expected, actual, errors, reproduction, started
 
 **Eliminated:**
@@ -87,7 +87,7 @@ files_changed: []
 **Evidence:**
 - APPEND only - never remove entries
 - Facts discovered during investigation
-- Each entry: timestamp, what checked, what found, implication
+- Each entry: timestamp, hypothesis or observation being checked, what ran, actual output or observation, and conclusion
 - Builds the case for root cause
 
 **Resolution:**
@@ -101,7 +101,7 @@ files_changed: []
 <lifecycle>
 
 **Creation:** Immediately when a debug session is initiated
-- Create file with trigger from user input
+- Create file with the original report or failing check as its trigger
 - Set status to "gathering"
 - Current Focus: next_action = "gather symptoms"
 - Symptoms: empty, to be filled
@@ -129,13 +129,12 @@ files_changed: []
 - If verification fails: status → "investigating", try again
 
 **After self-verification passes:**
-- status -> "awaiting_human_verify"
-- Request explicit user confirmation before resolving
-- Do NOT move file to resolved yet
+- If the scenario requires human verification, set status to "awaiting_human_verify" and continue to the existing checkpoint.
+- When the original scenario and required checks can be verified by the executor, proceed to resolution with the observed evidence.
 
 **On resolution:**
 - status → "resolved"
-- Move file to .planning/debug/resolved/ (only after user confirms fix)
+- Move the file to `.planning/debug/resolved/` after all required verification passes.
 
 </lifecycle>
 

@@ -30,6 +30,29 @@ awaiting: user response
 
 ## Tests
 
+## Agent Experience Journeys
+
+### Journey 1: [Actor] completes [Use Case]
+actor: [Role]
+use_case: [UC-___]
+concepts: [Domain Concept]
+requirement: [REQ-___]
+entry_point: [URL / command / screen / natural starting point]
+steps:
+  - [Step the actor naturally takes]
+  - [Next step]
+expected_outcome: [Outcome from the use case]
+observed_outcome: [What actually happened]
+experience_checks:
+  flow_complete: [pass | issue | blocked]
+  no_obstruction: [pass | issue | blocked]
+  no_ambiguity: [pass | issue | blocked]
+  no_path_fracture: [pass | issue | blocked]
+  matches_expectation: [pass | issue | blocked]
+result: [pending | pass | issue | blocked]
+evidence: [screenshot path, CLI output, notes]
+repair_status: [not_needed | needs_fix | fixed_and_retested]
+
 ### 1. [Test Name]
 expected: [observable behavior - what user should see]
 trace: [Actor] / [UC-___] / [Domain Concept] / [REQ-___]
@@ -107,6 +130,12 @@ reason: [why blocked]
 - After all phase plans have been executed
 - After automated verification passes
 - Before declaring the phase complete
+
+**Agent Experience UAT is mandatory for human-interaction work:**
+- If any PLAN has `domain_trace.interaction_gate: required`, the agent must run persona-based journey testing before the phase can pass.
+- The agent acts as the actor from USE_CASES.md and evaluates whether the user can complete the use case without blocked paths, unclear choices, missing feedback, or broken transitions.
+- This is an experiential test, not an engineering review. Judge the produced app/tool/page as a user would.
+- Any `issue` or `blocked` journey is a critical gap until fixed and retested.
 
 **Human-interaction source of truth:**
 - Build UAT tests from USE_CASES.md, REQUIREMENTS.md, and PLAN `domain_trace`, not only from SUMMARY.md prose.

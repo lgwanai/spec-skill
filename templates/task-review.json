@@ -1,0 +1,22 @@
+{
+  "plan": "01-02",
+  "task": 1,
+  "base": "<full commit SHA before the first task edit>",
+  "head": "<full commit SHA reviewed>",
+  "reviewer": "<independent reviewer name or agent ID>",
+  "spec_compliance": {
+    "verdict": "unverified",
+    "evidence": "<PLAN criteria and domain/access rules checked, with observed evidence>"
+  },
+  "code_quality": {
+    "verdict": "unverified",
+    "evidence": "<diff and tests examined, with observed edge cases or regression risks>"
+  },
+  "findings": [
+    {
+      "severity": "blocking",
+      "dimension": "spec_compliance",
+      "detail": "<requirement or file location, observed gap, and expected behavior>"
+    }
+  ]
+}
